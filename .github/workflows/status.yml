@@ -1,12 +1,10 @@
 name: Minecraft status
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 jobs:
-  update:
+  atm10:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,3 +16,19 @@ jobs:
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ vars.MESSAGE_ID }}
+
+  ftb_evolution_2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python mc_status_once.py
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          SERVER: p3ngwin.com
+          TITLE: FTB Evolution 2
+          VERSION: "Java 26.1.2"
+          MESSAGE_ID: ${{ vars.FTB_EVOLUTION_2_MESSAGE_ID }}
