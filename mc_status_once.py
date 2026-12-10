@@ -6,13 +6,17 @@ import requests
 
 WEBHOOK_URL = os.environ["WEBHOOK_URL"]
 MESSAGE_ID = os.environ.get("MESSAGE_ID", "").strip()
-SERVER = "malls-usability.tun.ply.gg"
+SERVER = os.environ.get("SERVER", "malls-usability.tun.ply.gg")
+TITLE = os.environ.get("TITLE", "All The Mods 10")
+VERSION = os.environ.get("VERSION", "Java 1.21.1")
 
 
 def get_status():
     try:
-        r = requests.get(f"https://api.mcstatus.io/v2/status/java/{SERVER}", timeout=15)
-        return r.json()
+        response = requests.get(
+            f"https://api.mcstatus.io/v2/status/java/{SERVER}", timeout=15
+        )
+        return response.json()
     except Exception:
         return {"online": False}
 
@@ -22,23 +26,25 @@ def build_embed(data):
     players = data.get("players", {})
     fields = [
         {"name": "IP", "value": f"`{SERVER}`", "inline": False},
-        {"name": "Version", "value": "Java 1.21.1", "inline": True},
+        {"name": "Version", "value": VERSION, "inline": True},
         {
             "name": "Players",
-            "value": f"{players.get('online', 0)} / {players.get('max', 20)}" if online else "N/A",
+            "value": f"{players.get('online', 0)} / {players.get('max', 20)}"
+            if online
+            else "N/A",
             "inline": True,
         },
     ]
     version = (data.get("version") or {}).get("name_clean")
     if online and version:
         fields[1]["value"] = f"Java {version}"
-    names = [p["name_clean"] for p in players.get("list", [])] if online else []
+    names = [player["name_clean"] for player in players.get("list", [])] if online else []
     if names:
         fields.append({"name": "Online now", "value": ", ".join(names), "inline": False})
 
     return {
-        "title": "All The Mods 10",
-        "description": "🟢 Online" if online else "🔴 Offline",
+        "title": TITLE,
+        "description": "Online" if online else "Offline",
         "color": 0x57F287 if online else 0xED4245,
         "fields": fields,
         "footer": {"text": "Last updated"},
@@ -48,18 +54,19 @@ def build_embed(data):
 
 def main():
     embed = build_embed(get_status())
-
     if not MESSAGE_ID:
-        r = requests.post(WEBHOOK_URL + "?wait=true", json={"embeds": [embed]}, timeout=15)
-        r.raise_for_status()
-        print("Posted. Save this as your MESSAGE_ID:", r.json()["id"])
+        response = requests.post(
+            WEBHOOK_URL + "?wait=true", json={"embeds": [embed]}, timeout=15
+        )
+        response.raise_for_status()
+        print("Posted. Save this as your MESSAGE_ID:", response.json()["id"])
         return
 
-    r = requests.patch(
+    response = requests.patch(
         f"{WEBHOOK_URL}/messages/{MESSAGE_ID}", json={"embeds": [embed]}, timeout=15
     )
-    print("Edit status:", r.status_code)
-    if r.status_code >= 400:
+    print("Edit status:", response.status_code)
+    if response.status_code >= 400:
         sys.exit(1)
 
 
